@@ -1,42 +1,57 @@
 import { useActionState, useEffect, useState } from "react";
 
-const validate = ({ title, date, description, url }) => {
-  const newErrors = {};
-  if (!title.trim()) newErrors.title = "Title is required";
-  if (!date.trim()) newErrors.date = "Date is required";
-  if (!description.trim()) newErrors.description = "Description is required";
-  if (!url.trim()) newErrors.url = "URL is required";
-  else if (!/^https?:\/\/\S+$/.test(url)) newErrors.url = "Invalid URL format";
-  return newErrors;
-};
+const Form = ({ onSave, entries }) => {
+  /* const [dairies, setDairies] = useState([]);
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  
+  const saveToLocalStorage = (diary) => {
+    
+    const lsData = readFromLocalStorage();
+    if (lsData) {
+      const lsData = readFromLocalStorage();
+      lsData.push(diary);
+      localStorage.setItem("dairies", JSON.stringify(lsData));
+      //update state with new diary
+      setDairies((prev) => lsData);
+    } else {
+      localStorage.setItem("dairies", JSON.stringify([diary]));
+      setDairies([diary]);
+    }
+  }; */
 
-const submitAction = async (prevState, formData) => {
-  const title = formData.get("title");
-  const date = formData.get("date");
-  const description = formData.get("description");
-  const url = formData.get("url");
+  const submitHandler = async (prevState, formData) => {
+    const title = formData.get("title");
+    const date = formData.get("date");
+    const description = formData.get("description");
+    const url = formData.get("url");
 
-  // validate input data
-  const validationErrors = validate({ title, date, description, url });
-  if (Object.keys(validationErrors).length > 0) {
-    return { error: validationErrors, success: false };
-  }
+    // validate input data
+    const validationErrors = validate({ title, date, description, url });
+    if (Object.keys(validationErrors).length > 0) {
+      return { error: validationErrors, success: false };
+    }
 
-  await sleep(1000); // to simulate network delay
-  console.log("Form submitted successfully!", {
-    title,
-    date,
-    description,
-    url,
-  });
-  return { error: null, success: true };
-};
+    // one entry per day check
+    const duplicate = entries.find((entry) => entry.date === date);
+    if (duplicate) {
+      return  {error: { date: "An entry for this date already exists" }, success: false };
+    }
 
-const Form = () => {
-  const [entries, setEntries] = useState([]);
-  const [state, formAction, isPending] = useActionState(submitAction, {});
+    await sleep(1000); // to simulate network delay
+
+    
+    console.log("Form submitted successfully!", {
+      title,
+      date,
+      description,
+      url,
+    });
+    onSave({ title, date, description, url });
+
+    return { error: null, success: true };
+  };
+
+  const [state, formAction, isPending] = useActionState(submitHandler, {});
   const [{ title, date, description, url }, setFormData] = useState({
     title: "",
     date: "",
@@ -52,8 +67,8 @@ const Form = () => {
   };
 
   useEffect(() => {
+    ///const data = readFromLocalStorage();
     if (state.success) {
-      setEntries((prev) => [...prev, { title, date, description, url }]);
       setFormData({
         title: "",
         date: "",
@@ -61,13 +76,14 @@ const Form = () => {
         url: "",
       });
     }
-  }, [state.success, title, date, description, url]);
+    //setDairies(data);
+  }, [state.success]);
 
   return (
     <main className="min-h-screen bg-gray-100 p-8 font-sans">
       <div className="max-w-xl mx-auto bg-white p-6 rounded-lg shadow space-y-6">
         <h2 className="text-2xl font-bold text-center text-gray-800">
-            Add New Diary Entry
+          Add New Diary Entry
         </h2>
         <form action={formAction} className="space-y-4">
           <div>
@@ -135,7 +151,6 @@ const Form = () => {
             )}
           </div>
 
-
           <button
             type="submit"
             className={`w-full py-2 rounded text-white ${
@@ -154,3 +169,15 @@ const Form = () => {
 };
 
 export default Form;
+
+const validate = ({ title, date, description, url }) => {
+  const newErrors = {};
+  if (!title.trim()) newErrors.title = "Title is required";
+  if (!date.trim()) newErrors.date = "Date is required";
+  if (!description.trim()) newErrors.description = "Description is required";
+  if (!url.trim()) newErrors.url = "URL is required";
+  else if (!/^https?:\/\/\S+$/.test(url)) newErrors.url = "Invalid URL format";
+  return newErrors;
+};
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
